@@ -49,7 +49,7 @@ cases:
       - name: get_time
         arguments:
           timezone: EST
-      normal_text: 'Both: '
+      normal_text: 'Both:'
   PARSER.batch.2.d:
     description: Same-name twice (semicolon-separated)
     ref: dynamo
