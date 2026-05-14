@@ -206,6 +206,20 @@ KNOWN_DIVERGENCES: dict[tuple[str, str, str], str] = {
     ("vllm", "glm47", "PARSER.batch.5.a"): _RECOVERY_CONTRACT,
     ("vllm", "glm47", "PARSER.batch.5.c"): _RECOVERY_CONTRACT,
     ("vllm", "jamba", "PARSER.batch.5.a"): _RECOVERY_CONTRACT,
+    # llama3_json batch.4 base case: malformed JSON (missing close brace).
+    # vLLM preserves the raw input as normal_text; Dynamo emits empty normal_text.
+    (
+        "vllm",
+        "llama3_json",
+        "PARSER.batch.4",
+    ): "vLLM preserves raw input as normal_text on malformed JSON; Dynamo emits empty string",
+    # llama3_json batch.5 base case: truncated JSON (no closing brace).
+    # Same recovery-contract divergence as batch.4.
+    (
+        "vllm",
+        "llama3_json",
+        "PARSER.batch.5",
+    ): "vLLM preserves raw input as normal_text on truncated JSON; Dynamo emits empty string",
     ("vllm", "llama3_json", "PARSER.batch.5.a"): _RECOVERY_CONTRACT,
     ("vllm", "llama3_json", "PARSER.batch.5.c"): _RECOVERY_CONTRACT,
     ("vllm", "minimax_m2", "PARSER.batch.5.a"): _RECOVERY_CONTRACT,
@@ -637,11 +651,8 @@ KNOWN_DIVERGENCES: dict[tuple[str, str, str], str] = {
     ("vllm", "jamba", "PARSER.batch.8.a"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "jamba", "PARSER.batch.8.c"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "jamba", "PARSER.batch.8.d"): _TRAILING_NORMAL_TEXT_DROP,
-    (
-        "vllm",
-        "llama3_json",
-        "PARSER.batch.10",
-    ): "vLLM llama3_json does not parse semicolon-separated calls the same way Dynamo does",
+    # PARSER.batch.10 removed: Dynamo's semicolon-split fix (PR #8732) now makes
+    # both Dynamo and vLLM agree on parallel semicolon-separated calls.
     ("vllm", "mistral", "PARSER.batch.8.a"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "mistral", "PARSER.batch.8.c"): _TRAILING_NORMAL_TEXT_DROP,
     # `("vllm", "mistral", "PARSER.batch.8.d")` lives in the TODO(research) block below
