@@ -293,21 +293,9 @@ KNOWN_DIVERGENCES: dict[tuple[str, str, str], str] = {
     ("vllm", "hermes", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "jamba", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "kimi_k2", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
-    (
-        "vllm",
-        "llama3_json",
-        "PARSER.batch.2.a",
-    ): "vLLM llama3_json does not parse semicolon-separated calls the same way Dynamo does",
-    (
-        "vllm",
-        "llama3_json",
-        "PARSER.batch.2.c",
-    ): "vLLM llama3_json does not parse semicolon-separated calls the same way Dynamo does",
-    (
-        "vllm",
-        "llama3_json",
-        "PARSER.batch.2.d",
-    ): "vLLM llama3_json does not parse semicolon-separated calls the same way Dynamo does",
+    # PARSER.batch.2.a/.2.c/.2.d removed: Dynamo's semicolon-split fix (PR #8732)
+    # now makes both Dynamo and vLLM agree on parallel semicolon-separated calls
+    # in these sub-case variants. Expected values updated in PARSER.batch.2.yaml.
     ("vllm", "mistral", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "phi4", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     (
