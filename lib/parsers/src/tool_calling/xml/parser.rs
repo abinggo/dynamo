@@ -131,7 +131,15 @@ pub fn try_tool_call_parse_xml(
     // Qwen3-Coder-style back-off: outer wrapper missing but `<function=...>`
     // tags are present — parse the whole input as a single tool-call block
     // (mirrors `qwen3coder_tool_parser._get_function_calls`'s fallback).
-    if config.is_bare_function_mode(message) {
+    //
+    // Gated on `function_end_token` being present OR `allow_eof_recovery` set,
+    // mirroring the wrapped path's recovery gate in `extract_tool_calls`. The
+    // lenient inner regex has a `|$` fallback that would otherwise match a
+    // partial `<function=...>` block mid-stream and cause `should_exit_jail_
+    // early` to release the jail before the closing tag arrives.
+    if config.is_bare_function_mode(message)
+        && (message.contains(config.function_end_token.as_str()) || config.allow_eof_recovery)
+    {
         let calls = parse_tool_call_block(message, config, tools).unwrap_or_default();
         if !calls.is_empty() {
             // Preserve narration before the first `<function=...>` tag so
@@ -1000,6 +1008,56 @@ NYC
         assert_eq!(calls[0].function.name, "get_weather");
         let args: serde_json::Value = serde_json::from_str(&calls[0].function.arguments).unwrap();
         assert_eq!(args["city"], "NYC");
+    }
+
+    // Streaming-jail symmetry: when `<function=...>` is partial (no
+    // `</function>` yet) and recovery is OFF, back-off must NOT fire — the
+    // lenient `|$` regex would otherwise match the truncated content and
+    // cause `should_exit_jail_early` to release the jail before the closing
+    // tag arrives, leaking the rest of the call as text. Recovery ON
+    // (finalize path) is still allowed to recover the truncated call.
+    #[test]
+    fn test_parse_qwen3_bare_function_partial_no_recovery_returns_no_calls() {
+        let input = "<function=get_weather>\n<parameter=city>\nNY";
+        let config = XmlParserConfig {
+            backoff_when_no_wrapper: true,
+            // allow_eof_recovery=false (streaming jail path)
+            ..XmlParserConfig::default()
+        };
+        let (calls, _) = try_tool_call_parse_xml(input, &config, None).unwrap();
+        assert!(
+            calls.is_empty(),
+            "back-off must not fire on partial input without recovery (streaming jail leak)",
+        );
+    }
+
+    #[test]
+    fn test_parse_qwen3_bare_function_complete_streaming_recovers() {
+        // Same scenario but `</function>` has arrived — back-off should fire
+        // even with recovery off (streaming-complete path).
+        let input = "<function=get_weather>\n<parameter=city>\nNYC\n</parameter>\n</function>";
+        let config = XmlParserConfig {
+            backoff_when_no_wrapper: true,
+            ..XmlParserConfig::default()
+        };
+        let (calls, _) = try_tool_call_parse_xml(input, &config, None).unwrap();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].function.name, "get_weather");
+    }
+
+    #[test]
+    fn test_parse_qwen3_bare_function_partial_with_recovery_recovers() {
+        // Finalize path: recovery ON allows truncated function block to
+        // surface a (potentially incomplete) call rather than being dropped.
+        let input = "<function=get_weather>\n<parameter=city>\nNY";
+        let config = XmlParserConfig {
+            backoff_when_no_wrapper: true,
+            allow_eof_recovery: true,
+            ..XmlParserConfig::default()
+        };
+        let (calls, _) = try_tool_call_parse_xml(input, &config, None).unwrap();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].function.name, "get_weather");
     }
 
     // Qwen3-Coder-style XML treats text after the first parsed tool call as
