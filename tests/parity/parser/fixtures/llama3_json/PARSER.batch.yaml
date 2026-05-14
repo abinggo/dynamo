@@ -73,3 +73,19 @@ cases:
         arguments:
           location: LA
       normal_text: ''
+  PARSER.batch.11:
+    description: Single call with semicolon inside argument string value
+    model_text: '<|python_tag|>{"name": "run_query", "arguments": {"sql": "SELECT a; SELECT b"}}'
+    tools:
+    - name: run_query
+      parameters:
+        type: object
+        properties:
+          sql:
+            type: string
+    expected:
+      calls:
+      - name: run_query
+        arguments:
+          sql: SELECT a; SELECT b
+      normal_text: ''
