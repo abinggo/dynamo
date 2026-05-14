@@ -293,9 +293,15 @@ KNOWN_DIVERGENCES: dict[tuple[str, str, str], str] = {
     ("vllm", "hermes", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "jamba", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "kimi_k2", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
-    # PARSER.batch.2.a/.2.c/.2.d removed: Dynamo's semicolon-split fix (PR #8732)
-    # now makes both Dynamo and vLLM agree on parallel semicolon-separated calls
-    # in these sub-case variants. Expected values updated in PARSER.batch.2.yaml.
+    # PARSER.batch.2.a/.2.d: Dynamo's semicolon-split fix (PR #8732) makes both
+    # Dynamo and vLLM agree on calls extraction; no divergence needed.
+    # PARSER.batch.2.c: vLLM drops the surrounding normal_text ("Both:"); Dynamo
+    # preserves it. Calls are now correctly extracted by both.
+    (
+        "vllm",
+        "llama3_json",
+        "PARSER.batch.2.c",
+    ): "vLLM drops surrounding normal_text for llama3_json parallel calls; Dynamo preserves it",
     ("vllm", "mistral", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     ("vllm", "phi4", "PARSER.batch.2.c"): _TRAILING_NORMAL_TEXT_DROP,
     (
